@@ -109,10 +109,14 @@ Lattice ships as one Docker image (built SPA + API + compute worker + Chromium f
 PDF), run behind Caddy for automatic HTTPS:
 
 ```bash
-cp .env.example .env          # set LATTICE_DOMAIN, ACME_EMAIL, LATTICE_SIGNUP_CODE
-docker compose up -d --build  # on a VPS whose IP your domain's DNS points to
-sh deploy/backup.sh /var/backups/lattice   # nightly via cron
+# Fresh Ubuntu/Debian VPS, as root: installs Docker, writes .env, builds, starts
+curl -fsSL https://raw.githubusercontent.com/Nileshsrv/Lattice/main/deploy/install.sh \
+  | sh -s -- lattice.example.cv you@example.com
+# Then add a DNS A record for the domain pointing at the server's IP.
 ```
+
+Manual route: `cp .env.example .env`, fill it in, `docker compose up -d --build`.
+Backups: `sh deploy/backup.sh /var/backups/lattice` (nightly via cron).
 
 Requirements: one process (in-memory presence and run orchestration), a
 persistent volume for `/data`, and ~2 GB RAM. See

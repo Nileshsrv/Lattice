@@ -2,6 +2,9 @@
 	email {$ACME_EMAIL}
 }
 
+# LATTICE_DOMAIN can be an apex (example.cv) or a subdomain (lattice.example.cv).
+# Only this one name gets a certificate, so a subdomain deploy leaves the rest of
+# the domain (and its existing DNS records) untouched.
 {$LATTICE_DOMAIN} {
 	encode zstd gzip
 	# Dataset uploads are capped at 100 MB by the app; allow a little overhead.
@@ -9,8 +12,4 @@
 		max_size 110MB
 	}
 	reverse_proxy lattice:8000
-}
-
-www.{$LATTICE_DOMAIN} {
-	redir https://{$LATTICE_DOMAIN}{uri} permanent
 }

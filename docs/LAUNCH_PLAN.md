@@ -112,12 +112,22 @@ and **~1.5 GB RAM** headroom for compute and Chromium.
 | Render / Railway | OK | Need a paid persistent disk; free tiers sleep and lose disk. |
 | Vercel / Netlify / GitHub Pages | No | Static/serverless only; cannot run the compute worker or keep SQLite. |
 
-### DNS at ola.cv
-- `A    @    <server IPv4>`
-- `AAAA @    <server IPv6>` (if available)
-- `CNAME www  <your domain>`
-Then set `LATTICE_DOMAIN` in `.env` and `docker compose up -d`; Caddy obtains the
-certificate once DNS resolves (ola.cv says DNS takes 6–24 h to activate).
+### DNS at ola.cv — use a subdomain
+`nileshsrv.cv`, `www` and `solkrit` already point at Vercel-hosted sites, so
+Lattice goes on its own subdomain and nothing existing changes:
+
+- `A    lattice    <server IPv4>`   (add `AAAA lattice <IPv6>` if the server has one)
+
+### Install on the server (one command, fresh Ubuntu/Debian VPS, as root)
+```sh
+curl -fsSL https://raw.githubusercontent.com/Nileshsrv/Lattice/main/deploy/install.sh \
+  | sh -s -- lattice.nileshsrv.cv you@example.com
+```
+It installs Docker, adds swap on small machines, clones the repo, writes `.env`
+with a random invite code, opens ports 80/443 if `ufw` is active, builds and
+starts the stack, and prints the server IP and invite code. Caddy obtains the
+HTTPS certificate once the DNS record resolves (ola.cv says 6–24 h to activate;
+often much faster). Re-run the same command to update.
 
 ## 5. Roadmap to "a real success"
 

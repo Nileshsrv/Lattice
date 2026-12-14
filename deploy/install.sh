@@ -2,7 +2,7 @@
 # One-command install of Lattice on a fresh Ubuntu/Debian VPS (run as root).
 #
 #   curl -fsSL https://raw.githubusercontent.com/Nileshsrv/Lattice/main/deploy/install.sh \
-#     | sh -s -- lattice.nileshsrv.cv you@example.com
+#     | sudo sh -s -- lattice.nileshsrv.cv you@example.com
 #
 # Arguments: <domain> <email for Let's Encrypt notices>
 # Re-running it updates the code and restarts; an existing .env is kept.
@@ -63,6 +63,23 @@ if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
   ufw allow 80/tcp >/dev/null
   ufw allow 443/tcp >/dev/null
   ufw allow 443/udp >/dev/null
+fi
+
+# Oracle Cloud Ubuntu images ship iptables rules that REJECT everything but SSH
+# (saved in /etc/iptables/rules.v4). Insert ACCEPTs ahead of that REJECT and
+# persist them. The VCN security list must also allow 80/443 (console step).
+if [ -f /etc/iptables/rules.v4 ] && iptables -S INPUT 2>/dev/null | grep -q -- "-j REJECT"; then
+  echo "==> opening 80/443 in iptables (Oracle Cloud image)"
+  for rule in "-p tcp --dport 80" "-p tcp --dport 443" "-p udp --dport 443"; do
+    # shellcheck disable=SC2086
+    iptables -C INPUT -m state --state NEW $rule -j ACCEPT 2>/dev/null \
+      || iptables -I INPUT 1 -m state --state NEW $rule -j ACCEPT
+  done
+  if command -v netfilter-persistent >/dev/null 2>&1; then
+    netfilter-persistent save >/dev/null 2>&1 || true
+  else
+    iptables-save > /etc/iptables/rules.v4
+  fi
 fi
 
 echo "==> building and starting (first build takes several minutes)"

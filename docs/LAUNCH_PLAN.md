@@ -107,7 +107,8 @@ and **~1.5 GB RAM** headroom for compute and Chromium.
 
 | Host | Fit | Notes |
 |---|---|---|
-| **Small VPS (Hetzner CX22 / DigitalOcean / Oracle free ARM)** — recommended | Best | `docker compose up -d`; Caddy handles HTTPS. ~€4–6/month. Full control, persistent disk by default. |
+| **Oracle Cloud Always Free (Ampere A1 ARM)** — recommended free option | Best free | Free VM with persistent disk; card needed for identity check only. Reported cut to 2 OCPU / 12 GB in June 2026, still ample. Open 80/443 in the VCN security list; the installer handles the instance's iptables. |
+| Small paid VPS (Hetzner CX22 / DigitalOcean) | Best paid | ~€4–6/month, simplest setup. |
 | Fly.io | Good | 1 machine + 1 volume; `fly.toml` easy to add. Paid. |
 | Render / Railway | OK | Need a paid persistent disk; free tiers sleep and lose disk. |
 | Vercel / Netlify / GitHub Pages | No | Static/serverless only; cannot run the compute worker or keep SQLite. |
@@ -121,7 +122,7 @@ Lattice goes on its own subdomain and nothing existing changes:
 ### Install on the server (one command, fresh Ubuntu/Debian VPS, as root)
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Nileshsrv/Lattice/main/deploy/install.sh \
-  | sh -s -- lattice.nileshsrv.cv you@example.com
+  | sudo sh -s -- lattice.nileshsrv.cv you@example.com
 ```
 It installs Docker, adds swap on small machines, clones the repo, writes `.env`
 with a random invite code, opens ports 80/443 if `ufw` is active, builds and

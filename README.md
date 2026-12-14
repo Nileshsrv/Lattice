@@ -111,7 +111,7 @@ PDF), run behind Caddy for automatic HTTPS:
 ```bash
 # Fresh Ubuntu/Debian VPS, as root: installs Docker, writes .env, builds, starts
 curl -fsSL https://raw.githubusercontent.com/Nileshsrv/Lattice/main/deploy/install.sh \
-  | sh -s -- lattice.example.cv you@example.com
+  | sudo sh -s -- lattice.example.cv you@example.com
 # Then add a DNS A record for the domain pointing at the server's IP.
 ```
 

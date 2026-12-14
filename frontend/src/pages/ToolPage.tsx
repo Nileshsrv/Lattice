@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import { Plot } from "../Plot";
+import { formatMeasurement } from "../format";
 
 const UNIT_CHOICES: Record<string, string[]> = {
   m: ["nm", "Angstrom", "um", "m"],
@@ -219,8 +220,7 @@ export function ToolPage(props: { projectId: string; toolId: string }) {
                     <tr key={name}>
                       <th>{name}</th>
                       <td className="num">
-                        {Number(out.value).toPrecision(6)}
-                        {out.sigma != null && ` ± ${Number(out.sigma).toPrecision(3)}`}
+                        {formatMeasurement(out.value, out.sigma)}
                       </td>
                       <td>{out.unit || "dimensionless"}</td>
                     </tr>

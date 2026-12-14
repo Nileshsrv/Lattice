@@ -79,15 +79,15 @@ same approve-execute contract.
   with wall-clock timeouts and an RSS memory watchdog.
 - **Frontend**: React + TypeScript + Vite · Plotly (basic dist) · KaTeX · dark
   crystal-glassmorphic design system (readability ranked above visual effects).
-- **Testing**: pytest + Hypothesis; 54 tests covering physics anchors (P-suites),
-  provenance invariants, API acceptance, and PDF export.
+- **Testing**: pytest + Hypothesis; 65 tests covering physics anchors (P-suites),
+  provenance invariants, API acceptance, PDF export, and deployment hardening.
 
 ## Getting started
 
 ```bash
 # Backend (Python 3.12+)
 python -m venv .venv
-.venv/Scripts/pip install -r server/requirements.txt
+.venv/Scripts/pip install -r server/requirements-dev.txt
 .venv/Scripts/python -m playwright install chromium   # optional, for PDF export
 .venv/Scripts/python -m uvicorn lattice.app:app --port 8000 --app-dir server
 
@@ -102,6 +102,22 @@ cd server && ../.venv/Scripts/python -m pytest tests -q
 Sample data lives in [`sample_data/`](sample_data/README.md): a synthetic 5772 K
 spectrum (labelled `simulated`) and a real CALSPEC solar standard spectrum (CC0,
 provenance recorded).
+
+## Deploying
+
+Lattice ships as one Docker image (built SPA + API + compute worker + Chromium for
+PDF), run behind Caddy for automatic HTTPS:
+
+```bash
+cp .env.example .env          # set LATTICE_DOMAIN, ACME_EMAIL, LATTICE_SIGNUP_CODE
+docker compose up -d --build  # on a VPS whose IP your domain's DNS points to
+sh deploy/backup.sh /var/backups/lattice   # nightly via cron
+```
+
+Requirements: one process (in-memory presence and run orchestration), a
+persistent volume for `/data`, and ~2 GB RAM. See
+[`docs/LAUNCH_PLAN.md`](docs/LAUNCH_PLAN.md) for host options, DNS records at the
+.cv registry, the audit findings, and the roadmap.
 
 ## Repository map
 

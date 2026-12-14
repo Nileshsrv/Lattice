@@ -17,10 +17,31 @@ from sqlalchemy.orm import Session
 from ..models import Artifact, Block, Dataset, Notebook, Project, Run
 from ..store import objects
 
+def format_measurement(value, sigma=None) -> str:
+    """Round a value to its uncertainty (2 significant figures of sigma); show
+    integers as integers. Mirrors frontend/src/format.ts."""
+    import math
+
+    v = float(value)
+    if not math.isfinite(v):
+        return str(value)
+    if sigma is not None and math.isfinite(float(sigma)) and float(sigma) > 0:
+        s = float(sigma)
+        decimals = max(0, 1 - math.floor(math.log10(s)))
+        if decimals <= 15 and 1e-4 <= abs(v) < 1e15:
+            return f"{v:.{decimals}f} ± {s:.{decimals}f}"
+        digits = max(2, math.ceil(math.log10(abs(v) / s)) + 2) if v else 2
+        return f"{v:#.{digits}g} ± {s:#.2g}"
+    if v.is_integer() and abs(v) < 1e15:
+        return f"{v:.0f}"
+    return f"{v:.9g}"
+
+
 _env = Environment(
     loader=FileSystemLoader(Path(__file__).parent / "templates"),
     autoescape=select_autoescape(["html"]),
 )
+_env.filters["measurement"] = format_measurement
 
 
 def build_html(db: Session, project: Project, notebook: Notebook, title: str) -> tuple[str, dict]:
@@ -113,7 +134,8 @@ def build_html(db: Session, project: Project, notebook: Notebook, title: str) ->
                         "checks": run.checks,
                         "environment": run.environment,
                     },
-                    "array_json": json.dumps(array_data) if array_data else None,
+                    # Escape "</" so data can never close the <script> element it sits in.
+                    "array_json": json.dumps(array_data).replace("</", "<\\/") if array_data else None,
                     "array_name": array_name,
                 }
             )

@@ -20,4 +20,5 @@ node_modules/
 dist/
 .env
 *.sqlite
-*.dbfrontend/*.tsbuildinfo
+*.db
+frontend/*.tsbuildinfo

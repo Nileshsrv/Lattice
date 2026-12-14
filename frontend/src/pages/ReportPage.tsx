@@ -17,11 +17,8 @@ export function ReportPage(props: { id: string }) {
   if (!report) return null;
 
   const printVersion = (version: number) => {
-    const printWindow = window.open(`/api/reports/${props.id}/versions/${version}/html`, "_blank");
-    if (!printWindow) return;
-    printWindow.addEventListener("load", () => {
-      printWindow.setTimeout(() => printWindow.print(), 500);
-    }, { once: true });
+    // The report document triggers its own print dialog (it is sandboxed).
+    window.open(`/api/reports/${props.id}/versions/${version}/html?print=1`, "_blank", "noopener");
   };
 
   return (

@@ -87,7 +87,7 @@
             {% endfor %}
             {% for name, out in section.run.outputs.items() %}
               <tr><td>{{ name }}</td>
-                  <td>{{ "%.9g" | format(out.value) }}{% if out.sigma is not none %} ± {{ "%.3g" | format(out.sigma) }}{% endif %}</td>
+                  <td>{{ out.value | measurement(out.sigma) }}</td>
                   <td>{{ out.unit if out.unit else "dimensionless" }}</td></tr>
             {% endfor %}
           </table>
@@ -169,6 +169,11 @@
       legend: { orientation: "h" }, font: { size: 12 }
     }, { displayModeBar: false, responsive: true });
   });
+  // ?print=1 opens the print dialog from inside the document; the report is
+  // served sandboxed, so the app window cannot script it.
+  if (/[?&]print=1\b/.test(window.location.search)) {
+    window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 800); });
+  }
 </script>
 </body>
 </html>

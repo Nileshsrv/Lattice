@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Plot } from "../Plot";
+import { formatMeasurement } from "../format";
 
 export function RunPage(props: { id: string }) {
   const [run, setRun] = useState<any>(null);
@@ -145,8 +146,7 @@ export function RunPage(props: { id: string }) {
                 <tr key={name}>
                   <th>{name}</th>
                   <td className="num">
-                    {Number(out.value).toPrecision(8)}
-                    {out.sigma != null && ` ± ${Number(out.sigma).toPrecision(3)}`}
+                    {formatMeasurement(out.value, out.sigma)}
                   </td>
                   <td>{out.unit || "dimensionless"}</td>
                 </tr>

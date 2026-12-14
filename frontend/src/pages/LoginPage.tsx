@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import { IconLink, IconShield, IconUsers, LogoMark } from "../icons";
 
@@ -8,12 +8,20 @@ export function LoginPage(props: { onAuth: (u: any) => void }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [inviteCode, setInviteCode] = useState("");
+  const [signup, setSignup] = useState<"open" | "invite" | "closed">("open");
+
+  useEffect(() => {
+    api.get("/api/auth/config").then((c) => setSignup(c.signup)).catch(() => {});
+  }, []);
 
   const submit = async () => {
     setError("");
     setBusy(true);
     try {
-      const user = await api.post(`/api/auth/${mode}`, { username, password });
+      const body =
+        mode === "register" ? { username, password, invite_code: inviteCode } : { username, password };
+      const user = await api.post(`/api/auth/${mode}`, body);
       props.onAuth(user);
     } catch (e) {
       setError(e instanceof ApiError ? String(e.message) : "request failed");
@@ -65,7 +73,7 @@ export function LoginPage(props: { onAuth: (u: any) => void }) {
         <p className="sub">
           {mode === "login"
             ? "Sign in to continue to your projects."
-            : "Accounts are local to this workspace."}
+            : "Letters, digits, dot, dash and underscore; 3–40 characters."}
         </p>
         <label htmlFor="auth-username">Username</label>
         <input
@@ -83,10 +91,22 @@ export function LoginPage(props: { onAuth: (u: any) => void }) {
           onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
         />
+        {mode === "register" && signup === "invite" && (
+          <>
+            <label htmlFor="auth-invite">Invite code</label>
+            <input
+              id="auth-invite"
+              autoComplete="off"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+            />
+          </>
+        )}
         {error && <p className="error-text">{error}</p>}
         <button className="primary" onClick={submit} disabled={busy}>
           {busy ? "One moment…" : mode === "login" ? "Sign in" : "Create account"}
         </button>
+        {signup !== "closed" && (
         <p className="switch">
           {mode === "login" ? "New here? " : "Already registered? "}
           <button
@@ -96,6 +116,7 @@ export function LoginPage(props: { onAuth: (u: any) => void }) {
             {mode === "login" ? "Create an account" : "Sign in instead"}
           </button>
         </p>
+        )}
       </section>
     </main>
   );

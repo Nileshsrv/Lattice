@@ -14,8 +14,8 @@ from lattice import models  # noqa: E402,F401  (imports register all tables)
 from lattice.db import Base  # noqa: E402
 
 config = context.config
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+if config.config_file_name is not None and config.attributes.get("configure_logger", True):
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 config.set_main_option("sqlalchemy.url", lattice_config.db_url())
 target_metadata = Base.metadata

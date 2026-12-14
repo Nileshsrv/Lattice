@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, ApiError } from "./api";
 import { IconSpark } from "./icons";
+import { formatMeasurement } from "./format";
 
 interface Exchange {
   question: string;
@@ -157,7 +158,7 @@ function ToolPlanCard(props: { projectId: string; plan: any }) {
           {result.result?.outputs &&
             Object.entries(result.result.outputs).map(([name, out]: [string, any]) => (
               <span className="num" key={name} style={{ marginLeft: 10 }}>
-                {name} = {Number(out.value).toPrecision(6)} {out.unit}
+                {name} = {formatMeasurement(out.value, out.sigma)} {out.unit}
               </span>
             ))}
         </p>

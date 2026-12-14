@@ -1,0 +1,16 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$LATTICE_DOMAIN} {
+	encode zstd gzip
+	# Dataset uploads are capped at 100 MB by the app; allow a little overhead.
+	request_body {
+		max_size 110MB
+	}
+	reverse_proxy lattice:8000
+}
+
+www.{$LATTICE_DOMAIN} {
+	redir https://{$LATTICE_DOMAIN}{uri} permanent
+}

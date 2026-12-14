@@ -104,3 +104,35 @@ def test_input_validation_rejects_bad_units_and_ranges():
         convert_and_validate(contract, {"lambda_max": {"value": -5, "unit": "nm"}})
     with pytest.raises(InputValidationError, match="required input missing"):
         convert_and_validate(contract, {})
+
+
+def _spectrum_with_absorption(t_true: float, seed: int):
+    """Planck continuum + Gaussian absorption lines + white noise (as sample_data)."""
+    rng = np.random.default_rng(seed)
+    wl_nm = np.arange(320.0, 1000.0, 0.5)
+    flux = planck_lambda(wl_nm * 1e-9, t_true) / planck_lambda(wien_lambda_max(t_true), t_true)
+    for centre, depth, width in [(393.37, 0.35, 0.6), (396.85, 0.3, 0.6), (486.13, 0.25, 0.5),
+                                 (589.3, 0.15, 0.5), (656.28, 0.2, 0.6)]:
+        flux = flux * (1 - depth * np.exp(-0.5 * ((wl_nm - centre) / width) ** 2))
+    flux = flux + rng.normal(0.0, 0.01, wl_nm.size)
+    return wl_nm * 1e-9, flux
+
+
+def test_p1_6b_fit_unbiased_with_absorption_lines():
+    """S-1: absorption lines must not bias T_eff (v0.1.0 missed by ~3 sigma)."""
+    t_true = 5772.0
+    for seed in (1, 2, 3, 42):
+        wl, flux = _spectrum_with_absorption(t_true, seed)
+        result = blackbody_fit.execute({}, {"spectrum": {"wavelength": list(wl), "flux": list(flux)}})
+        t_fit = result.scalars["T_eff"]["value"]
+        sigma = result.scalars["T_eff"]["sigma"]
+        assert abs(t_fit - t_true) < 2 * sigma, (seed, t_fit, sigma)
+        assert result.scalars["n_clipped"]["value"] > 0
+
+
+def test_p1_6c_clipping_can_be_disabled():
+    wl, flux = _spectrum_with_absorption(5772.0, 42)
+    result = blackbody_fit.execute(
+        {"absorption_clip_sigma": 0.0}, {"spectrum": {"wavelength": list(wl), "flux": list(flux)}}
+    )
+    assert result.scalars["n_clipped"]["value"] == 0

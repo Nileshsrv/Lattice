@@ -76,7 +76,7 @@ def test_a4_a5_run_provenance_and_immutability(client, user):
     run1 = run_fit()
     # Full provenance record (c-schemas §3).
     assert run1["status"] == "completed"
-    assert run1["tool_version"] == "0.1.0"
+    assert run1["tool_version"] == "0.2.0"
     assert run1["model_name"]
     assert run1["method"]["name"].startswith("nonlinear least squares")
     assert run1["input_artifacts"]["spectrum"]["sha256"] == ds["sha256"]
@@ -787,3 +787,30 @@ def test_stage5_report_staleness_and_type(client, user):
     stale_resp = client.get(f"/api/reports/{rep_id}/staleness")
     assert stale_resp.status_code == 200
     assert stale_resp.json()["stale"] is False
+
+
+def test_s1_clipping_refuses_on_model_mismatch(client, user):
+    """Real solar spectrum: blanketing makes residuals one-sided everywhere.
+    Clipping must not 'fix' that by discarding a large share of the data."""
+    from tests.conftest import create_project
+
+    project_id = create_project(client)
+    from lattice import config
+
+    with open(config.SAMPLE_DATA_DIR / "calspec-sun-stis.csv", "rb") as fh:
+        dataset = client.post(
+            f"/api/projects/{project_id}/datasets",
+            files={"file": ("calspec-sun-stis.csv", fh.read(), "text/csv")},
+            data={"name": "CALSPEC Sun", "license": "CC0-1.0", "provenance_label": "measured"},
+        ).json()
+    run = client.post(
+        f"/api/projects/{project_id}/runs",
+        json={
+            "tool_id": "stellar.blackbody_fit",
+            "inputs": {"lambda_min": {"value": 350.0, "unit": "nm"}, "lambda_max": {"value": 850.0, "unit": "nm"}},
+            "datasets": {"spectrum": dataset["artifact_id"]},
+        },
+    ).json()
+    assert run["status"] == "completed"
+    assert run["outputs"]["n_clipped"]["value"] == 0
+    assert any("not well described by a blackbody" in w for w in run["warnings"])

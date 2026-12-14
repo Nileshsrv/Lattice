@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Plot } from "../Plot";
+import { formatMeasurement } from "../format";
 
 export function ComparisonPage(props: { id: string }) {
   const [comparison, setComparison] = useState<any>(null);
@@ -46,7 +47,7 @@ export function ComparisonPage(props: { id: string }) {
         <thead><tr><th>Quantity</th><th>{first.name}</th><th>{second.name}</th></tr></thead>
         <tbody>
           {Object.entries(comparison.output_diff).map(([key, diff]: [string, any]) => (
-            <tr key={key}><th>{key}</th><td>{diff.a ? `${Number(diff.a.value).toPrecision(8)} ${diff.a.unit}` : "—"}</td><td>{diff.b ? `${Number(diff.b.value).toPrecision(8)} ${diff.b.unit}` : "—"}</td></tr>
+            <tr key={key}><th>{key}</th><td>{diff.a ? `${formatMeasurement(diff.a.value, diff.a.sigma)} ${diff.a.unit}` : "—"}</td><td>{diff.b ? `${formatMeasurement(diff.b.value, diff.b.sigma)} ${diff.b.unit}` : "—"}</td></tr>
           ))}
         </tbody>
       </table>

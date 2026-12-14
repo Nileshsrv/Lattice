@@ -1,0 +1,39 @@
+# Production stack for a single VPS: Caddy (automatic HTTPS) -> Lattice.
+#   1. Point DNS for your domain at this server (A/AAAA records at ola.cv).
+#   2. cp .env.example .env  and fill it in.
+#   3. docker compose up -d --build
+services:
+  lattice:
+    build: .
+    image: lattice:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      LATTICE_PUBLIC_ORIGIN: https://${LATTICE_DOMAIN}
+    volumes:
+      - lattice-data:/data
+    expose:
+      - "8000"
+    mem_limit: 2g
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - lattice
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      LATTICE_DOMAIN: ${LATTICE_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  lattice-data:
+  caddy-data:
+  caddy-config:
